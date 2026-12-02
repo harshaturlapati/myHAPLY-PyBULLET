@@ -1,0 +1,106 @@
+/* Haply lab - path-tracking portal (track.html). Builds on app.css: same colours, cards, buttons, chips, toasts. */
+
+main.trk { padding: 16px 20px 60px; max-width: 1640px; margin: 0 auto; }
+.trk-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1150px) { .trk-grid { grid-template-columns: 1fr; } }
+.trk .card h3 { display: flex; align-items: baseline; gap: 10px; }
+.trk .card h3 .muted { font-weight: 400; font-size: 13px; }
+
+/* canvases sit in a box whose size the page decides (so setting the canvas resolution never changes the layout) */
+.cvbox { position: relative; width: 100%; }
+.cvbox.sq { aspect-ratio: 1 / 1; }
+.cvbox.wide { aspect-ratio: 4 / 3; }
+.cvbox.strip { height: 120px; }
+.trk .view canvas, #tv .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 6px; touch-action: none; }
+.view .vt .vtools { display: inline-flex; gap: 4px; }
+.trk .views { margin-top: 10px; }
+.trk .view.strip { margin-top: 10px; }
+
+/* legend of the views: one entry per mark */
+.vlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--text-secondary); margin: 8px 2px 0; align-items: center; }
+.vlegend span { display: inline-flex; align-items: center; gap: 6px; }
+.vlegend i { display: inline-block; }
+.vlegend .lg-path { width: 18px; height: 3px; background: var(--series-3); border-radius: 2px; }
+.vlegend .lg-band { width: 18px; height: 10px; background: var(--series-3); opacity: 0.25; border-radius: 5px; }
+.vlegend .lg-cursor { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.vlegend .lg-force { width: 18px; height: 3px; background: var(--series-2); border-radius: 2px; }
+.vlegend .lg-err { width: 18px; height: 0; border-top: 2px dashed var(--series-4); }
+
+/* live numbers */
+.trk .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0 0; }
+@media (max-width: 700px) { .trk .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile .v { font-variant-numeric: tabular-nums; }
+.tile .v small { font-size: 13px; font-weight: 400; color: var(--text-muted); margin-left: 3px; }
+
+/* trial panel */
+.trial-msg { font-size: 21px; font-weight: 650; margin: 6px 0 10px; min-height: 1.3em; }
+.trial-msg.go { color: var(--good-ink); }
+.trial-msg.wait { color: var(--accent-ink); }
+.trial-msg.bad { color: var(--critical); }
+.pbar { height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.pbar > i { display: block; height: 100%; width: 0; background: var(--accent); }
+.plan { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.plan span { font-size: 12px; font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; color: var(--text-secondary); background: var(--surface-2); }
+.plan span.done { color: var(--text-muted); background: transparent; text-decoration: line-through; }
+.plan span.now { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* settings */
+.fieldrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 10px 0; }
+.fieldrow input[type=number] { width: 92px; }
+.fieldrow input[type=text] { width: 150px; }
+.flabel { font-size: 13px; color: var(--text-secondary); margin: 10px 0 4px; }
+.sl { display: grid; grid-template-columns: 150px 1fr 96px; gap: 10px; align-items: center; font-size: 13.5px; margin: 6px 0; }
+.sl input[type=number] { width: 100%; }
+.sl .u { color: var(--text-muted); font-size: 12px; }
+.sl.big { font-weight: 600; font-size: 14.5px; }
+.guid { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }
+label.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 8px 0; }
+label.chk input { margin-top: 3px; accent-color: var(--accent); }
+details.how { margin-top: 10px; }
+details.how summary { cursor: pointer; color: var(--accent-ink); }
+
+/* results */
+.res-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: space-between; }
+.res-head h3 { margin: 0; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 12px 0; }
+@media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+.chartbox { position: relative; min-width: 0; }
+.chartbox h4 { margin: 0 0 2px; font-size: 14.5px; }
+.clegend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 4px; }
+.clegend span { display: inline-flex; align-items: center; gap: 6px; }
+svg.tchart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.tchart .grid { stroke: var(--grid); stroke-width: 1; }
+svg.tchart .axis { stroke: var(--axis); stroke-width: 1; }
+svg.tchart .tick { fill: var(--text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+svg.tchart .ttl { fill: var(--text-secondary); font-size: 12px; }
+svg.tchart .mean, svg .mean { stroke: var(--accent); stroke-width: 2; fill: none; }
+svg.tchart .mdot, svg .mdot { fill: var(--accent); stroke: var(--surface-1); stroke-width: 2; }
+svg.tchart .tdot, svg .tdot { fill: var(--surface-1); stroke: var(--accent); stroke-width: 2; }
+svg.tchart .hit { fill: transparent; }
+.charttip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 9px; font-size: 12.5px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,0.14); z-index: 30; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+.tablewrap { overflow-x: auto; }
+table.data td.st-bad { color: var(--critical); }
+table.data tr.excluded td { color: var(--text-muted); }
+
+/* ---------- TV (?view=tv): everything big, nothing to click ---------- */
+#tv { display: none; }
+body.tv main.trk { display: none; }
+body.tv #tv { display: grid; grid-template-columns: 1.3fr 0.75fr 0.95fr; gap: 14px; height: 100vh; padding: 14px; overflow: hidden; }
+#tv .tvcol { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+#tv .view { display: flex; flex-direction: column; min-height: 0; }
+#tv .view.grow { flex: 1; }
+#tv .view .cvbox { flex: 1; min-height: 0; }
+#tv .view .cvbox.strip { flex: none; height: 150px; }
+#tv .vt { font-size: 17px; }
+#tv .tv-title { font-size: 26px; font-weight: 650; line-height: 1.2; }
+#tv .tv-title small { display: block; font-size: 17px; font-weight: 400; color: var(--text-secondary); margin-top: 2px; }
+#tv .tiles { grid-template-columns: 1fr 1fr; margin: 0; gap: 10px; }
+#tv .tile .k { font-size: 16px; }
+#tv .tile .v { font-size: 42px; line-height: 1.15; }
+#tv .tile .v small { font-size: 20px; }
+#tv .tile .s { font-size: 15px; }
+#tv .vlegend { font-size: 15px; }
+#tv .clegend { font-size: 15px; }
+#tv svg.tchart .tick { font-size: 13px; }
+#tv-chart { flex: 1; min-height: 0; position: relative; }

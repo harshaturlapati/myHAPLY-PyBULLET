@@ -8,7 +8,9 @@ Wants=network-online.target
 [Service]
 User=@ADMIN@
 WorkingDirectory=@REPO@
-ExecStart=/usr/bin/python3 @REPO@/lab/haply_lab.py --port 8780
+# v2: the path scenario (engine build/haply_lab_engine_v2) and the path-tracking portal (docs/track.html).
+# To go back to the first version, point this at lab/haply_lab.py (which runs build/haply_lab_engine).
+ExecStart=/usr/bin/python3 @REPO@/lab/haply_lab_v2.py --port 8780
 Restart=always
 RestartSec=3
 # Let the engine ask for real-time priority (SCHED_FIFO 40) and lock its memory; it pins itself to the last CPU.

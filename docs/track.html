@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haply lab · Path tracking</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="track.css">
+</head>
+<body>
+<header class="bar">
+  <span class="brand">Haply lab <small>Path tracking</small></span>
+  <div class="chips" id="chips"></div>
+  <div class="who">
+    <a class="btn small" href="./" title="Back to the lab console">Lab console</a>
+    <input id="my-name" type="text" placeholder="Your first name" maxlength="40" aria-label="Your first name">
+    <button id="control-btn" class="btn primary hidden" type="button">Take control</button>
+    <button id="btn-stop" class="btn danger stopbtn hidden" type="button">Stop forces</button>
+  </div>
+  <div id="conn-banner" class="connbanner hidden" role="alert"></div>
+</header>
+
+<main class="trk">
+  <div id="mode-banner"></div>
+  <div class="trk-grid">
+    <!-- left: what is happening -->
+    <section>
+      <div class="view">
+        <div class="vt"><span>3D view <span class="muted">· drag to turn, double-click to reset</span></span>
+          <span class="vtools"><button class="btn small" id="btn-zoom-out" type="button" aria-label="Zoom out">−</button><button class="btn small" id="btn-zoom-in" type="button" aria-label="Zoom in">+</button></span></div>
+        <div class="cvbox wide"><canvas id="cv-3d"></canvas></div>
+      </div>
+      <div class="views">
+        <div class="view"><div class="vt"><span>Top view <span class="muted">(x →, y ↑)</span></span><span class="muted" id="hint-top"></span></div><div class="cvbox sq"><canvas id="cv-top"></canvas></div></div>
+        <div class="view"><div class="vt"><span>Side view <span class="muted">(x →, z ↑)</span></span><span class="muted" id="hint-side"></span></div><div class="cvbox sq"><canvas id="cv-side"></canvas></div></div>
+      </div>
+      <div class="vlegend">
+        <span><i class="lg-path"></i>path to follow</span><span><i class="lg-band"></i>free band (no force inside)</span>
+        <span><i class="lg-cursor"></i>handle</span><span><i class="lg-err"></i>error: to the nearest point of the path</span>
+        <span><i class="lg-force"></i>force on the hand (1 N = 2 cm)</span>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div class="view strip"><div class="vt"><span>Distance from the path, last 10 s</span><span class="muted">dashed: edge of the free band</span></div><div class="cvbox strip"><canvas id="cv-err"></canvas></div></div>
+
+      <div class="card" id="trial-card">
+        <h3 id="trial-head">Trial</h3>
+        <div id="trial-msg" class="trial-msg"></div>
+        <div class="pbar"><i id="trial-bar"></i></div>
+        <div class="row" style="margin-top:12px">
+          <button id="btn-trial-start" class="btn primary big" type="button">Start trial</button>
+          <button id="btn-trial-abort" class="btn" type="button">Abort trial</button>
+          <button id="btn-trial-back" class="btn" type="button" title="Run the previous trial of the plan again">◀ Previous</button>
+          <button id="btn-trial-skip" class="btn" type="button" title="Leave this trial out and go to the next one">Skip ▶</button>
+        </div>
+        <p class="note" id="trial-note"></p>
+        <div class="plan" id="plan" aria-label="Session plan: guidance level of every trial"></div>
+      </div>
+    </section>
+
+    <!-- right: settings -->
+    <aside>
+      <div class="card">
+        <h3>1 · Profile to follow</h3>
+        <div class="seg" id="seg-shape" role="group" aria-label="Profile">
+          <button type="button" data-v="line">Straight line</button><button type="button" data-v="sine">Sine wave</button><button type="button" data-v="circle">Circle</button>
+        </div>
+        <div class="fieldrow">
+          <label class="field" data-shapes="line sine">Length (mm)<input type="number" data-p="len" min="10" max="200" step="5"></label>
+          <label class="field" data-shapes="sine">Amplitude (mm)<input type="number" data-p="amp" min="0" max="40" step="1"></label>
+          <label class="field" data-shapes="sine">Cycles<input type="number" data-p="cyc" min="0.25" max="4" step="0.25"></label>
+          <label class="field" data-shapes="circle">Radius (mm)<input type="number" data-p="rad" min="5" max="80" step="1"></label>
+        </div>
+        <div class="flabel">Plane of the profile</div>
+        <div class="seg" id="seg-plane" role="group" aria-label="Plane">
+          <button type="button" data-v="xy">Flat (x–y)</button><button type="button" data-v="xz">Upright (x–z)</button><button type="button" data-v="yz">Upright (y–z)</button><button type="button" data-v="tilt">Tilted 45°</button>
+        </div>
+        <div class="fieldrow">
+          <label class="field">Centre x (mm)<input type="number" id="xd-x" step="1" min="-300" max="300"></label>
+          <label class="field">y (mm)<input type="number" id="xd-y" step="1" min="-300" max="300"></label>
+          <label class="field">z (mm)<input type="number" id="xd-z" step="1" min="-300" max="300"></label>
+          <button class="btn" id="btn-centre" type="button">Centre on the handle</button>
+        </div>
+        <p class="note" id="profile-note"></p>
+      </div>
+
+      <div class="card">
+        <h3>2 · Haptic guidance</h3>
+        <div id="sliders"></div>
+        <div class="guid">
+          <div class="sl big"><span>Guidance now</span><input type="range" id="sl-level" min="0" max="100" step="5" aria-label="Guidance level"><span><input type="number" id="nv-level" min="0" max="100" step="5" aria-label="Guidance level (%)"></span></div>
+          <p class="note" id="eff"></p>
+        </div>
+        <button id="btn-forces" class="btn big forcebtn good" type="button">Forces are OFF — switch on</button>
+        <p class="note" id="force-note"></p>
+        <details class="how note">
+          <summary>How the force works</summary>
+          <p>Inside the free band around the path there is no force. Outside it, a wall pushes the handle back towards the
+            nearest point of the path: <b>F = k · (distance − band) + b · (speed away from the path)</b>, never more than the
+            force limit. A higher k makes the wall stiffer: harder to push into. b damps the motion into the wall (it
+            comes in over the first 2 mm, so crossing the band's edge fast is no jolt).</p>
+          <p>The wall stops getting stronger at the capture distance, and beyond it the force fades out over 1 cm, so the
+            device never drags the hand across the workspace. When forces go on, or the profile or the band changes a lot,
+            the force fades in over 1 s. Where two parts of the path are equally far (between two humps of the sine wave,
+            or at the circle's centre), the force turns from one to the other over 50 ms instead of jumping.</p>
+          <p>The error that is shown and recorded is always the distance to the nearest point of the whole path.
+            Between trials the forces are off; a trial with guidance above 0 % switches them on as it starts.</p>
+          <p>The guidance level scales k and b: 0 % is no haptic help at all, 100 % is the full values above.</p>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3>3 · Session</h3>
+        <div class="fieldrow">
+          <label class="field">Participant ID<input type="text" data-p="pid" maxlength="12" placeholder="P01" autocomplete="off"></label>
+          <label class="field">Guidance levels (%)<input type="text" data-p="levels" maxlength="80" style="width:170px"></label>
+          <label class="field">Trials per level<input type="number" data-p="per" min="1" max="10" step="1"></label>
+          <label class="field">Time limit (s)<input type="number" data-p="limit" min="10" max="180" step="5"></label>
+        </div>
+        <div class="flabel">Order of the guidance levels</div>
+        <div class="seg" id="seg-order" role="group" aria-label="Order">
+          <button type="button" data-v="up">Increasing (none first)</button><button type="button" data-v="random">Random</button>
+        </div>
+        <label class="chk"><input type="checkbox" data-p="washout"><span>End with a block of 0 % (no guidance): what stays learned?</span></label>
+        <div class="row"><button id="btn-new-session" class="btn primary" type="button">New session</button><span class="note" id="session-info"></span></div>
+        <label class="chk"><input type="checkbox" data-p="autoNext"><span>Start the next trial automatically</span></label>
+        <label class="chk hidden" id="row-pilot"><input type="checkbox" data-p="pilot"><span>Virtual participant (simulator only): a shaky hand follows the path by itself</span></label>
+      </div>
+
+      <div class="card">
+        <h3>Lab TV</h3>
+        <p class="note">The TV shows the 3D, top and side views, the error and the force, and the results so far. Only use it if nobody else is using the TV.</p>
+        <div class="row">
+          <button id="btn-tv-show" class="btn primary" type="button">Show this on the lab TV</button>
+          <button id="btn-tv-off" class="btn" type="button">Put the TV back to the clock</button>
+        </div>
+        <p class="note"><a id="lnk-tv" href="#" target="_blank" rel="noopener">Open the TV view in a new tab</a></p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="card" id="results">
+    <div class="res-head">
+      <h3>4 · Results</h3>
+      <div class="row">
+        <label class="field">Show<select id="res-who"></select></label>
+        <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="res-all"><span>also trials that hit the time limit</span></label>
+        <button class="btn" id="btn-res-csv" type="button">Download results (CSV)</button>
+        <button class="btn" id="btn-res-refresh" type="button">Refresh</button>
+      </div>
+    </div>
+    <div class="charts">
+      <div class="chartbox"><h4>Tracking error (RMS, mm) vs guidance</h4><div class="clegend" data-legend></div><div id="chart-rms"></div></div>
+      <div class="chartbox"><h4>Time to finish (s) vs guidance</h4><div class="clegend" data-legend></div><div id="chart-time"></div></div>
+    </div>
+    <p class="note">Every trial is a 1 kHz recording on the lab computer (the CSV files in the console's Experiment tab); the numbers above are saved with it as its notes. Tracking error = distance from the handle to the nearest point of the path.</p>
+    <div class="tablewrap"><table class="data num" id="res-table"></table></div>
+  </section>
+</main>
+
+<!-- the big screen (?view=tv) -->
+<div id="tv">
+  <div class="tvcol">
+    <div class="tv-title" id="tv-title">Path tracking</div>
+    <div class="view grow"><div class="vt"><span>3D view</span></div><div class="cvbox"><canvas id="tv-3d"></canvas></div></div>
+    <div class="vlegend">
+      <span><i class="lg-path"></i>path</span><span><i class="lg-band"></i>free band</span><span><i class="lg-cursor"></i>handle</span>
+      <span><i class="lg-err"></i>error</span><span><i class="lg-force"></i>force (1 N = 2 cm)</span>
+    </div>
+  </div>
+  <div class="tvcol">
+    <div class="view grow"><div class="vt"><span>Top view (x →, y ↑)</span></div><div class="cvbox"><canvas id="tv-top"></canvas></div></div>
+    <div class="view grow"><div class="vt"><span>Side view (x →, z ↑)</span></div><div class="cvbox"><canvas id="tv-side"></canvas></div></div>
+  </div>
+  <div class="tvcol">
+    <div class="tiles" id="tv-tiles"></div>
+    <div class="view"><div class="vt"><span>Distance from the path, last 10 s</span></div><div class="cvbox strip"><canvas id="tv-err"></canvas></div></div>
+    <div class="view grow"><div class="vt"><span id="tv-chart-title">Tracking error (RMS, mm) vs guidance</span></div><div class="clegend" data-legend></div><div id="tv-chart"></div></div>
+  </div>
+</div>
+<script src="track.js"></script>
+</body>
+</html>

@@ -85,8 +85,8 @@ and waits for the engine: up to 3 s, or up to 20 s while it still reports becaus
 
 ## Run it anywhere else
 ```bash
-python3 lab/haply_lab.py            # with a device
-python3 lab/haply_lab.py --sim      # simulator, no device (works on Windows too; no terminal there)
+python3 lab/haply_lab_v2.py         # with a device
+python3 lab/haply_lab_v2.py --sim   # simulator, no device (works on Windows too; no terminal there)
 ```
 The same page is published on GitHub Pages (<https://harshaturlapati.github.io/myHAPLY-PyBULLET/>) where, with no
 server behind it, it runs its own JavaScript simulator: students can learn and practise at home.
@@ -94,8 +94,29 @@ server behind it, it runs its own JavaScript simulator: students can learn and p
 ## Files
 | file | what it is |
 |---|---|
-| `engine/haply_lab_engine.cpp` | real-time engine: device, equations (`libs/myHAPLY_SCENARIOS.h`), safety, recording |
-| `haply_lab.py` | web server: page, live stream, control lock, recordings, source browser, feedback, LabTV |
+| `engine/haply_lab_engine_v2.cpp` | real-time engine: device, equations (`libs/myHAPLY_SCENARIOS_v2.h`), safety, recording; v2 adds the path scenario (`engine/haply_lab_engine.cpp` is the first version) |
+| `haply_lab_v2.py` | web server: page, live stream, control lock, recordings, source browser, feedback, LabTV; v2 runs engine v2 and can put the path-tracking portal on the TV (`haply_lab.py` is the first version) |
 | `haply_term.py` | WebSocket ⇄ pseudo-terminal for the Terminal tab |
 | `systemd/*.service`, `setup_pi.sh` | install on the Pi |
 | `../docs/` | the page itself (`index.html`, `app_v2.js` (older versions such as `app.js` are kept), `app.css`), lessons (`learn/`), browser libraries (`vendor/`) |
+| `../docs/track.html` | the path-tracking experiment portal (`track.js`, `track.css`): see below |
+
+## Path-tracking portal (`docs/track.html`)
+An experiment page next to the console (link in the console's side bar): the participant follows a profile (straight
+line, sine wave or circle, flat, upright or tilted) with the handle. The haptic guidance is a tube around the path
+(scenario `path`, engine v2): no force inside the free band, outside it a wall pushes back towards the nearest point of
+the path, F = k (d - w) + b (speed away from the path), capped at the force limit and faded out beyond the capture
+distance. A **guidance level** (0-100 %) scales k and b, and a **session** runs a plan of trials, for example
+0, 25, 50, 75, 100 % with 3 trials each, in increasing or random order, optionally ending with a 0 % block.
+
+Each trial: go to the start point, hold still 3 s, then trace the path (to the end, or one lap of the circle); it is a
+1 kHz recording (`track_<participant>_t<NN>_g<level>_<shape>.csv`), and its numbers (RMS / mean / max distance from the
+path, time, % of time outside the free band, mean and peak force) are saved as the recording's notes, as JSON with
+`"type": "track-trial"`. The results table and charts (error and time against the guidance level) read those notes,
+and download as CSV. "Show this on the lab TV" puts `track.html?view=tv` on the TV (watch-only key): 3D, top and side
+views with the path, the handle, the force and the error, and the participant's results so far.
+
+Engine commands it uses: `set kind path`, `set path line L 0 0 | sine L A CYCLES | circle R 0 0` (metres; always three
+numbers), `set band W CAP` (free band and capture distance, metres), plus `set xd/rpy/k/b/fmax` (k and b: only the x
+values are used). Without a server (GitHub Pages) the portal simulates the device in the browser, and a "virtual
+participant" can run a whole session by itself.
